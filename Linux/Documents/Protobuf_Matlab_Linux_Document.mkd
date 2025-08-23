@@ -1,0 +1,95 @@
+# In The Name Of God
+
+## How to use protobuf in Matlab on Linux: 
+
+* ### SetUps :  
+
+1 - Download and install `JDK` on your system.
+
+2 - Download and install  `protoc` on your system  .
+*(You can verify the installation by running protoc --version.)*
+
+3 - Download the `protobuf-java-version.jar` from [https://mvnrepository.com/artifact/com.google.protobuf/protobuf-java](https://mvnrepository.com/artifact/com.google.protobuf/protobuf-java) matching your `protoc` version.
+**(This is mandatory: the version of `protobuf-java-version.jar` must be same as the `protoc` version.)**  
+
+**(You can also check Dependencies Folder too.)**
+
+Create a directory for the Matlab_protobuf setups : and put **protobuf-java-version.jar** and **WrapperGenerator.java** and the **shell** files in this directory
+
+4 - Gather all your .proto files into a folder.
+
+5 - If it doesn’t already exist, add this line to each protobuf file:
+option java_package = "<package_name>";  
+Also, make sure that the <package_name> you choose is not the same as any message name or the protobuf file name, ignoring case (i.e., the comparison should be case-insensitive).
+
+6 - Run `setUp.sh` and provide the name of the `protobuf-java.jar` file and the `.proto` files folder.
+*(for example : `./setUp.sh protobuf-java-3.21.12.jar protoDir`)*
+
+7 - Open Matlab and run this command :  
+   javaaddpath(absolute path to Matlab setUp directory);  
+
+**The setUp is now complete**  
+
+* ### Usage in Matlab : 
+
+Assume your target message is this: 
+
+```proto
+message Animal {
+  string name;
+  int32 age;
+  message Lion {
+    int32 speed;
+  }
+}
+```
+
+* ***Builder***  
+To get builder object for messages, use:    
+***animalBuilder = protopackage.ProtoBuilder.AnimalBuilder();*** or
+***lionBuilder = protopackage.protoBuilder.LionBuilder();***  
+
+* ***Set***  
+***animalBuilder.setName('horse').setAge(20);***
+or
+***lionBuilder.setSpeed(100);***  
+
+* ***Get***  
+***animalBuilder.getName()***  
+
+* ***Default***
+***protopackage.ProtoBuilder.getDefaultAnimalInstance()***
+
+* ***Build***  
+***myObj = animalBuilder.build()***  
+Using the .build() method on the builder object creates an object of the target message type. After building, you cannot set values on its fields anymore; you can only retrieve them.
+
+* ***Serialize to Byte Array***  
+objByteArray = myObj.toByteArray();
+
+* ***Serialize to File***  
+fos = java.io.FileOutputStream(`filepath`);  
+obj.writeTo(fos);  
+fos.close();
+
+* ***Deserialize from Byte Array***  
+animal = protopackage.ProtoBuilder.parseAnimalFrom(objByteArray) 
+or
+lion = protopackage.ProtoBuilder.parseLionFrom(objByteArray)
+
+* ***Deserialize from File***  
+fis = java.io.FileInputStream(`filepath`);  
+obj = `target_package`.ProtoBuilder.parse`targetMessage`From(`filepath`);  
+fis.close();  
+
+If you modify the protobuf files after running the setUp.bat script, you should run it again.
+
+If you modify the protobuf files after running the setUp.sh script, you should run it again.
+
+* ***Example***
+You can open the Example folder to check its structure. Additionally, you can add the Example folder path to MATLAB and use these features within MATLAB.
+
+
+
+
+
