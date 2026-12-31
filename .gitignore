@@ -1,0 +1,16 @@
+# Build output
+build/
+*.class
+
+# Local dependencies (download them, do not commit them)
+*.jar
+*.exe
+*.rar
+*.tar.gz
+*.zip
+
+# OS and editor files
+*_Zone.Identifier
+.DS_Store
+*.asv
+*.m~
