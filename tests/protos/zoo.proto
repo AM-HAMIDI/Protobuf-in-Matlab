@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option java_package = "test.zoo";
+
+enum Color {
+  BROWN = 0;
+  WHITE = 1;
+}
+
+message Cat {
+  message Toy {
+    string label = 1;
+  }
+  Toy toy = 1;
+}
+
+message Dog {
+  enum Size {
+    SMALL = 0;
+    LARGE = 1;
+  }
+  message Toy {
+    int32 weight = 1;
+  }
+  Size size = 1;
+  map<string, int32> scores = 2;
+  oneof nickname {
+    string text = 3;
+    int32 code = 4;
+  }
+}
