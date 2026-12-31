@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package example.library;
+
+// Each top-level type gets its own Java file.
+option java_multiple_files = true;
+
+enum Genre {
+  GENRE_UNKNOWN = 0;
+  FICTION = 1;
+  SCIENCE = 2;
+}
+
+message Book {
+  message Author {
+    string name = 1;
+  }
+
+  string title = 1;
+  Genre genre = 2;
+  repeated Author authors = 3;
+  map<string, string> tags = 4;
+}
+
+message Library {
+  repeated Book books = 1;
+}
