@@ -112,13 +112,28 @@ stream.close();
 ```text
 src/WrapperGenerator.java   Generates the ProtoBuilder classes
 scripts/                    Build and clean scripts for Linux and Windows
-examples/                   Sample .proto file and MATLAB script
-tests/                      End-to-end smoke test
+examples/protos/            Sample .proto files
+examples/generated/         Java sources generated from them
+examples/demo.m             MATLAB walkthrough
+tests/                      Java and MATLAB/Octave tests
 ```
+
+## Examples
+
+| Input | Shows | Generated output |
+| --- | --- | --- |
+| [`animal.proto`](examples/protos/animal.proto) | Nested message and enum, `java_package` | [`ProtoBuilder.java`](examples/generated/example/animal/ProtoBuilder.java) |
+| [`library.proto`](examples/protos/library.proto) | Repeated and map fields, `java_multiple_files` | [`ProtoBuilder.java`](examples/generated/example/library/ProtoBuilder.java) |
+
+The samples were generated with `protoc` 21.12. To regenerate them, run `./scripts/update_examples.sh protobuf-java-3.21.12.jar`.
 
 ## Tests
 
-The smoke test builds the test protos and calls the generated wrappers from Java. It does not require MATLAB.
+None of these need a local MATLAB installation.
+
+### Java smoke test
+
+Builds the test protos and calls the generated wrappers from Java.
 
 ```bash
 ./tests/run_tests.sh protobuf-java-3.21.12.jar
@@ -128,7 +143,34 @@ The smoke test builds the test protos and calls the generated wrappers from Java
 tests\run_tests.bat protobuf-java-3.21.12.jar
 ```
 
-GitHub Actions runs it on Linux and Windows.
+### GNU Octave
+
+Runs [`test_protobuf.m`](tests/matlab/test_protobuf.m) in [GNU Octave](https://octave.org/) inside Docker. The image needs about 6 GB of disk.
+
+```bash
+./scripts/test_octave.sh protobuf-java-3.21.12.jar
+```
+
+Octave is not MATLAB. In particular it cannot call `example.animal.ProtoBuilder.AnimalBuilder()` directly, so the test uses `javaMethod('AnimalBuilder', 'example.animal.ProtoBuilder')`, a form MATLAB also supports.
+
+### MATLAB Online
+
+[MATLAB Online](https://www.mathworks.com/products/matlab-online.html) runs in a browser and has a free basic tier with limited monthly hours. It has no `protoc`, so build locally and upload the result:
+
+```bash
+./scripts/package_matlab_online.sh protobuf-java-3.21.12.jar
+```
+
+Upload `matlab-online.zip`, then run in MATLAB Online:
+
+```matlab
+unzip('matlab-online.zip')
+test_protobuf(fullfile(pwd, 'protobuf-java.jar'), fullfile(pwd, 'classes'))
+```
+
+### Continuous integration
+
+GitHub Actions runs the Java test on Linux and Windows and the Octave test on Linux. It also runs the MATLAB test when the repository is public.
 
 ## Troubleshooting
 
