@@ -29,7 +29,8 @@ jobs:
         run: |
           platform=$([ "$RUNNER_OS" = Windows ] && echo win64 || echo linux-x86_64)
           curl -fsSLo protoc.zip "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-${platform}.zip"
-          unzip -q protoc.zip -d protoc
+          # Git Bash on the Windows runner has no unzip.
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -oprotoc protoc.zip > /dev/null; else unzip -q protoc.zip -d protoc; fi
           echo "$PWD/protoc/bin" >> "$GITHUB_PATH"
           curl -fsSLo protobuf-java.jar "https://repo1.maven.org/maven2/com/google/protobuf/protobuf-java/${PROTOBUF_JAVA_VERSION}/protobuf-java-${PROTOBUF_JAVA_VERSION}.jar"
 
