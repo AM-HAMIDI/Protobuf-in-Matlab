@@ -41,14 +41,24 @@ function builders = protobuf_load(protoDir, outputDir)
     error('protobuf:buildFailed', 'Could not build %s\n%s', protoDir, exception.message);
   end
 
-  % Drop classes of an earlier version of the same protos.
+  % Replace classes of an earlier version of the same protos.
   loaded = dynamic_class_path();
-  for i = 1:numel(loaded)
-    if strncmp(loaded{i}, [outputDir, filesep], numel(outputDir) + 1) && ~strcmp(loaded{i}, classesDir)
-      javarmpath(loaded{i});
-    end
+  isOld = strncmp(loaded, [outputDir, filesep], numel(outputDir) + 1) & ~strcmp(loaded, classesDir);
+  old = loaded(isOld);
+  lastwarn('');
+  for i = 1:numel(old)
+    javarmpath(old{i});
   end
   add_to_class_path(classesDir);
+  if ~isempty(old) && ~isempty(strfind(lastwarn(), 'class exist')) %#ok<STREMP>
+    % MATLAB keeps the old classes while any object uses them. Undo, so that a retry works.
+    javarmpath(classesDir);
+    for i = 1:numel(old)
+      javaaddpath(old{i});
+    end
+    error('protobuf:inUse', ['The .proto files changed, but variables still use the old classes.\n', ...
+      'Run "clear variables" (this includes the automatic variable ans), then protobuf_load again.']);
+  end
 
   names = strsplit(char(javaMethod('builders', tool, classesDir)), char(10)); %#ok<CHARTEN>
   fprintf('Protobuf classes are ready:\n');

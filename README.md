@@ -47,9 +47,9 @@ copy = example.animal.ProtoBuilder.parseAnimalFrom(animal.toByteArray());
 It prints the names of the `ProtoBuilder` classes you can now use. See [Using it in MATLAB](#using-it-in-matlab) for their methods, or run `protobuf_demo`.
 
 - Run `protobuf_load` once per MATLAB session, before creating messages: changing the Java class path clears Java and global variables. Unchanged files are not compiled again.
-- After editing a `.proto` file, clear your old message variables and run it again.
+- After editing a `.proto` file, run `clear variables` and then `protobuf_load` again. MATLAB cannot replace classes while a variable, including `ans`, still uses them.
 - Output goes to `protobuf_build` in the current folder. Pass a second argument to choose another folder.
-- Google's own types, such as `Timestamp`, are in the Java package `protobufmatlab` instead of `com.google.protobuf`. Recent MATLAB releases ship an old protobuf that `javaaddpath` cannot override, and the private name avoids that conflict.
+- Google's own types, such as `Timestamp`, are in the Java package `protobufmatlab` instead of `com.google.protobuf`. Some MATLAB releases, such as R2020a, ship their own protobuf that `javaaddpath` cannot override, and the private name avoids that conflict.
 
 To build the zip from this repository, run `./scripts/package.sh` on Linux with a JDK installed. It is written to `dist/`.
 
@@ -216,7 +216,7 @@ GitHub Actions runs the Java and package tests on Linux and Windows and the Octa
 
 | Problem | What to check |
 | --- | --- |
-| `GeneratedMessageV3` or `NoSuchMethodError` errors | MATLAB R2020a and later put an old protobuf first; use the package, which avoids it |
+| `GeneratedMessageV3` or `NoSuchMethodError` errors | Some MATLAB releases, such as R2020a, load their own older protobuf first; use the package, which avoids this |
 | `protoc` or `javac` not found | Its `bin` directory is on your `PATH` |
 | Errors while compiling the protobuf classes | The JAR version matches `protoc` |
 | MATLAB cannot find `ProtoBuilder` | `javaaddpath` points to `build/classes`, not `build` |

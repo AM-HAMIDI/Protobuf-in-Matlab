@@ -1,6 +1,11 @@
 function test_package(packageDir)
   % End-to-end test of the unzipped package, in MATLAB or GNU Octave.
   addpath(packageDir);
+  if ~exist('OCTAVE_VERSION', 'builtin')
+    fprintf('MATLAB %s, %s\n', version(), version('-java'));
+    static = javaclasspath('-static');
+    fprintf('Protobuf on the static class path: %s\n', static{~cellfun(@isempty, regexpi(static, 'protobuf'))});
+  end
   work = tempname();
   mkdir(work);
 
@@ -15,9 +20,18 @@ function test_package(packageDir)
   check(isequal(names(:), {'reload.ProtoBuilder'}), 'returned names');
   builder = javaMethod('ItemBuilder', 'reload.ProtoBuilder');
   builder.setBefore(1);
-  clear builder
-
   write_proto(protos, 'int32 after = 1;');
+  if ~exist('OCTAVE_VERSION', 'builtin')
+    % MATLAB cannot replace classes in use. That must be an error, not a silent failure.
+    identifier = '';
+    try
+      protobuf_load(protos, fullfile(work, 'mine'));
+    catch exception
+      identifier = exception.identifier;
+    end
+    check(strcmp(identifier, 'protobuf:inUse'), 'old classes in use');
+  end
+  clear builder ans % setBefore returned the builder, so ans holds it too
   protobuf_load(protos, fullfile(work, 'mine'));
   builder = javaMethod('ItemBuilder', 'reload.ProtoBuilder');
   builder.setAfter(7);
