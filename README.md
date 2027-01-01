@@ -31,7 +31,7 @@ copy = example.animal.ProtoBuilder.parseAnimalFrom(animal.toByteArray());
 
 `protobuf-matlab.zip` contains everything: `protoc`, a Java compiler and the protobuf runtime. You need only MATLAB with Java support, on 64-bit Linux, Windows or macOS (not tested on macOS yet). No JDK, no `protoc` and no internet access.
 
-1. Unzip `protobuf-matlab.zip` where you want to keep it.
+1. Download `protobuf-matlab.zip` from the [latest release](https://github.com/AM-HAMIDI/Protobuf-in-Matlab/releases/latest) and unzip it where you want to keep it.
 2. In MATLAB, open that folder and install it once:
 
    ```matlab
