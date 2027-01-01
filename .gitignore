@@ -1,5 +1,7 @@
 # Build output
 build/
+dist/
+protobuf_build/
 *.class
 
 # Local dependencies (download them, do not commit them)

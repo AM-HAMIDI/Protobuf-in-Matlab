@@ -1,8 +1,11 @@
 function test_protobuf(jarPath, classesPath)
   % End-to-end test of the generated wrappers for examples/protos.
   % Uses javaMethod so the same file runs in MATLAB and GNU Octave.
-  javaaddpath(jarPath);
-  javaaddpath(classesPath);
+  % Without arguments, the classes must already be on the class path.
+  if nargin > 0
+    javaaddpath(jarPath);
+    javaaddpath(classesPath);
+  end
 
   animals = 'example.animal.ProtoBuilder';
   builder = javaMethod('AnimalBuilder', animals);

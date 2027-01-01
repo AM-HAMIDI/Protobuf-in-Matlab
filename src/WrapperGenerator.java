@@ -38,16 +38,22 @@ public final class WrapperGenerator {
             System.err.println("Usage: java WrapperGenerator <classesDir> <sourceOutputDir>");
             System.exit(2);
         }
-        Path classesDir = Paths.get(args[0]).toAbsolutePath();
-        Path sourceDir = Paths.get(args[1]).toAbsolutePath();
+        for (Path file : generate(Paths.get(args[0]).toAbsolutePath(), Paths.get(args[1]).toAbsolutePath())) {
+            System.out.println("Generated " + file);
+        }
+    }
 
+    /** Writes one wrapper per Java package and returns the files. */
+    public static List<Path> generate(Path classesDir, Path sourceDir) throws Exception {
         Map<String, List<Class<?>>> packages = findProtobufTypes(classesDir);
         if (packages.isEmpty()) {
             throw new IllegalStateException("No protobuf messages or enums found in " + classesDir);
         }
+        List<Path> files = new ArrayList<>();
         for (Map.Entry<String, List<Class<?>>> entry : packages.entrySet()) {
-            writeWrapper(sourceDir, entry.getKey(), entry.getValue());
+            files.add(writeWrapper(sourceDir, entry.getKey(), entry.getValue()));
         }
+        return files;
     }
 
     /** Returns the generated message and enum classes, grouped by Java package. */
@@ -88,7 +94,7 @@ public final class WrapperGenerator {
         return type.isEnum() && ProtocolMessageEnum.class.isAssignableFrom(type);
     }
 
-    private static void writeWrapper(Path sourceDir, String packageName, List<Class<?>> types)
+    private static Path writeWrapper(Path sourceDir, String packageName, List<Class<?>> types)
             throws IOException {
         Map<String, Long> nameCounts = types.stream()
                 .collect(Collectors.groupingBy(Class::getSimpleName, Collectors.counting()));
@@ -112,7 +118,7 @@ public final class WrapperGenerator {
             }
             out.write("}\n");
         }
-        System.out.println("Generated " + file);
+        return file;
     }
 
     /**

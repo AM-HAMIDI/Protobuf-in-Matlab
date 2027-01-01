@@ -2,7 +2,7 @@ _In the Name of God_
 
 # Protobuf in MATLAB
 
-Use [Protocol Buffers](https://protobuf.dev/) from MATLAB. Point the build script at a folder of `.proto` files and get Java classes plus a `ProtoBuilder` facade that MATLAB can call directly. Works on Linux and Windows.
+Use [Protocol Buffers](https://protobuf.dev/) from MATLAB. Point one command at a folder of `.proto` files and get Java classes plus a `ProtoBuilder` facade that MATLAB can call directly. Works on Linux and Windows.
 
 ```matlab
 builder = example.animal.ProtoBuilder.AnimalBuilder();
@@ -27,7 +27,35 @@ copy = example.animal.ProtoBuilder.parseAnimalFrom(animal.toByteArray());
                           ProtoBuilder.java ──javac──▶ MATLAB javaaddpath
 ```
 
-## Prerequisites
+## Install and use the package
+
+`protobuf-matlab.zip` contains everything: `protoc`, a Java compiler and the protobuf runtime. You need only MATLAB with Java support, on 64-bit Linux, Windows or macOS (not tested on macOS yet). No JDK, no `protoc` and no internet access.
+
+1. Unzip `protobuf-matlab.zip` where you want to keep it.
+2. In MATLAB, open that folder and install it once:
+
+   ```matlab
+   install_protobuf
+   ```
+
+3. From any folder, load your `.proto` files with one command:
+
+   ```matlab
+   protobuf_load('my_protos')
+   ```
+
+It prints the names of the `ProtoBuilder` classes you can now use. See [Using it in MATLAB](#using-it-in-matlab) for their methods, or run `protobuf_demo`.
+
+- Run `protobuf_load` once per MATLAB session, before creating messages: changing the Java class path clears Java and global variables. Unchanged files are not compiled again.
+- After editing a `.proto` file, clear your old message variables and run it again.
+- Output goes to `protobuf_build` in the current folder. Pass a second argument to choose another folder.
+- Google's own types, such as `Timestamp`, are in the Java package `protobufmatlab` instead of `com.google.protobuf`. Recent MATLAB releases ship an old protobuf that `javaaddpath` cannot override, and the private name avoids that conflict.
+
+To build the zip from this repository, run `./scripts/package.sh` on Linux with a JDK installed. It is written to `dist/`.
+
+The rest of this page describes the build scripts, for use with your own `protoc` and protobuf version.
+
+## Build script prerequisites
 
 - MATLAB with Java support
 - A JDK (`java` and `javac`)
@@ -36,7 +64,7 @@ copy = example.animal.ProtoBuilder.parseAnimalFrom(animal.toByteArray());
 
 The JAR version must match `protoc`. For example, `protoc` 21.12 pairs with `protobuf-java-3.21.12.jar`, and `protoc` 32.0 pairs with `protobuf-java-4.32.0.jar`.
 
-## Quick start
+## Build script quick start
 
 Download the JAR into the repository root, then build the example.
 
@@ -69,7 +97,7 @@ build.bat <protobuf-java-jar> <proto-dir> [output-dir]
 
 ## Using it in MATLAB
 
-Add both the protobuf JAR and the compiled classes to the Java class path:
+`protobuf_load` sets up the Java class path for you. With the build scripts, add both the protobuf JAR and the compiled classes yourself:
 
 ```matlab
 javaaddpath({'/path/to/protobuf-java-3.21.12.jar', '/path/to/build/classes'});
@@ -111,7 +139,9 @@ stream.close();
 
 ```text
 src/WrapperGenerator.java   Generates the ProtoBuilder classes
-scripts/                    Build and clean scripts for Linux and Windows
+src/protobufmatlab/tool/    Builds protos inside the JVM of MATLAB, for the package
+matlab/                     The commands in the package
+scripts/                    Build, clean and packaging scripts
 examples/protos/            Sample .proto files
 examples/generated/         Java sources generated from them
 examples/demo.m             MATLAB walkthrough
@@ -143,6 +173,16 @@ Builds the test protos and calls the generated wrappers from Java.
 tests\run_tests.bat protobuf-java-3.21.12.jar
 ```
 
+### Package test
+
+Builds the zip and uses it with an old protobuf on the class path, as in MATLAB. Add `--octave` to run the `.m` files in Octave through Docker.
+
+```bash
+./scripts/package.sh
+./tests/test_package.sh
+./tests/test_package.sh --octave
+```
+
 ### GNU Octave
 
 Runs [`test_protobuf.m`](tests/matlab/test_protobuf.m) in [GNU Octave](https://octave.org/) inside Docker. The image needs about 6 GB of disk.
@@ -170,14 +210,19 @@ test_protobuf(fullfile(pwd, 'protobuf-java.jar'), fullfile(pwd, 'classes'))
 
 ### Continuous integration
 
-GitHub Actions runs the Java test on Linux and Windows and the Octave test on Linux. It also runs the MATLAB test when the repository is public.
+GitHub Actions runs the Java and package tests on Linux and Windows and the Octave tests on Linux. It also runs the MATLAB tests when the repository is public.
 
 ## Troubleshooting
 
 | Problem | What to check |
 | --- | --- |
+| `GeneratedMessageV3` or `NoSuchMethodError` errors | MATLAB R2020a and later put an old protobuf first; use the package, which avoids it |
 | `protoc` or `javac` not found | Its `bin` directory is on your `PATH` |
 | Errors while compiling the protobuf classes | The JAR version matches `protoc` |
 | MATLAB cannot find `ProtoBuilder` | `javaaddpath` points to `build/classes`, not `build` |
 | MATLAB reports a protobuf version or method error | MATLAB may be loading its own older protobuf JAR first; put yours at the start of the [static class path](https://www.mathworks.com/help/matlab/matlab_external/static-path.html) |
 | Changes are not picked up | Restart MATLAB after rebuilding |
+
+## License
+
+[MIT](LICENSE). The zip also contains Protocol Buffers (BSD 3-Clause) and the Eclipse Compiler for Java (EPL 2.0); their notices are in `THIRD_PARTY_LICENSES.txt`.
