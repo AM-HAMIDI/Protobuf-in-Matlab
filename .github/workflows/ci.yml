@@ -17,9 +17,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -47,9 +47,9 @@ jobs:
   octave:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -70,16 +70,67 @@ jobs:
           git add -A examples/generated
           git diff --cached --exit-code
 
+  # Builds the zip that users install.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build the package
+        run: ./scripts/package.sh
+
+      - name: Test in Java
+        run: ./tests/test_package.sh
+
+      - name: Test in GNU Octave
+        run: ./tests/test_package.sh --octave
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: protobuf-matlab
+          path: dist/protobuf-matlab.zip
+
+  package-windows:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: protobuf-matlab
+          path: dist
+
+      - name: Test in Java
+        shell: bash
+        run: |
+          7z x -opackage dist/protobuf-matlab.zip > /dev/null
+          curl -fsSLo old.jar https://repo1.maven.org/maven2/com/google/protobuf/protobuf-java/3.5.0/protobuf-java-3.5.0.jar
+          mkdir test
+          javac -d test tests/PackageTest.java
+          java -cp "test;old.jar" PackageTest package/protobuf-matlab
+
   # MathWorks licenses this automatically for public repositories only.
   matlab:
+    needs: package
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: matlab-actions/setup-matlab@v2
+      - uses: matlab-actions/setup-matlab@v3
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -92,6 +143,20 @@ jobs:
           PATH="$PWD/protoc/bin:$PATH" ./scripts/build.sh protobuf-java.jar examples/protos
 
       - name: Test in MATLAB
-        uses: matlab-actions/run-command@v2
+        uses: matlab-actions/run-command@v3
         with:
           command: addpath('tests/matlab'); test_protobuf(fullfile(pwd, 'protobuf-java.jar'), fullfile(pwd, 'build', 'classes'))
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: protobuf-matlab
+          path: dist
+
+      - name: Unzip the package
+        run: unzip -q dist/protobuf-matlab.zip
+
+      # A new MATLAB session, so that the classes loaded above are gone.
+      - name: Test the package in MATLAB
+        uses: matlab-actions/run-command@v3
+        with:
+          command: run('protobuf-matlab/install_protobuf.m'); addpath('tests/matlab'); test_package(fullfile(pwd, 'protobuf-matlab')); protobuf_demo
